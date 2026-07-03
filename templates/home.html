@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm" >
+            <div class="container d-flex justify-content-between">
+                <div>
+                    <a href="/" class="navbar-brand">
+                        Job Tracker
+                    </a>
+                </div>
+
+                <div class="d-flex">
+                    <a href="/" class="nav-link text-white me-3">
+                        Home
+                    </a>
+                    <a href="/add-job" class="nav-link text-white">
+                        Add Job
+                    </a>
+                </div>
+
+            </div>
+        </nav>
+        <h1 class="text-center mb-4">
+            Job Application Tracker
+        </h1>
+        <!-- <h2 class="fw-bold mb-4">
+            Job Application Dashboard
+        </h2> -->
+
+        <p class="text-muted">
+            Track, organize, and manage your job applications efficiently.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories = True) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert dismissable fade show" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h3 class="mb-3">
+            Dashboard
+        </h3>
+        
+        <div class="row mb-4">
+            <!-- Total -->
+            <div class="col-md-4">
+                <div class="card bg-dark text-white text-center shadow-sm border-0 h-100">
+                    <div class="card-body py-4">
+                        <h5 class="card-title mb-3">Total Applications</h5>
+                        <h2 class="display-5 fw-bold">{{ total_jobs }}</h2>
+                    </div>
+                </div> 
+            </div>
+            <!-- Applied -->
+            <div class="col-md-4">
+                <div class="card bg-primary text-white text-center shadow-sm border-0 h-100">
+                    <div class="card-body py-4">
+                        <h5 class="card-title mb-3">
+                            Applied
+                        </h5>
+                        <h2 class="display-5 fw-bold">
+                            {{ applied_jobs }}
+                        </h2>
+                    </div>
+                </div>
+            </div>
+            <!-- Online Assessment -->
+             <div class="col-md-4">
+                <div class="card bg-info text-white text-center shadow-sm border-0 h-100">
+                    <div class="card-body py-4">
+                        <h5 class="card-title mb-3">Online Assessment</h5>
+                        <h2 class="display-5 fw-bold">{{ online_assessment_jobs }}</h2>
+                    </div>
+                </div> 
+            </div>
+        </div>
+
+        
+        <div class="row mb-4">
+            <!-- Interview -->
+            <div class="col-md-4">
+                <div class="card bg-warning text-center shadow-sm border-0 h-100">
+                    <div class="card-body py-4">
+                        <h5 class="card-title mb-3">Interview</h5>
+                        <h2 class="display-5 fw-bold">{{ interview_jobs }}</h2>
+                    </div>
+                </div> 
+            </div>
+            <!-- Offer -->
+             <div class="col-md-4">
+                <div class="card bg-success text-white text-center shadow-sm border-0 h-100">
+                    <div class="card-body py-4">
+                        <h5 class="card-title mb-3">Offer</h5>
+                        <h2 class="display-5 fw-bold">{{ offer_jobs }}</h2>
+                    </div>
+                </div> 
+            </div>
+            <!-- Rejected -->
+             <div class="col-md-4">
+                <div class="card bg-danger text-white text-center shadow-sm border-0 h-100">
+                    <div class="card-body py-4">
+                        <h5 class="card-title mb-3">Rejected</h5>
+                        <h2 class="display-5 fw-bold">{{ rejected_jobs }}</h2>
+                    </div>
+                </div> 
+            </div>
+        </div>
+
+        <hr>
+        <!-- Search Funtion -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <h5 class="mb-3 fw-bold">
+                    Find Applications
+                </h5>
+                <form action="/" method="GET" class="mb-4">
+                    <div class="input-group">
+
+                        <input type="text" name="search" id="search" class="form-control" 
+                            placeholder="Search by company name or role" value="{{ search if search else '' }}">
+
+                        <!-- Status -->
+                        <select name="status" id="status" class="form-select">
+                            <option value="">All</option>
+                            <option value="Applied"
+                                {% if status == "Applied" %}selected{% endif %}>
+                                Applied
+                            </option>
+                            <option value="Online Assessment"
+                                {% if status == "Online Assessment" %}selected{% endif %}>
+                                Online Assessment
+                            </option>
+                            <option value="Interview"
+                                {% if status == "Interview" %}selected{% endif %}>
+                                Interview
+                            </option>
+                            <option value="Offer"
+                                {% if status == "Offer" %}selected{% endif %}>
+                                Offer
+                            </option>
+                            <option value="Accepted"
+                                {% if status == "Accepted" %}selected{% endif %}>
+                                Accepted
+                            </option>
+                            <option value="Rejected"
+                                {% if status == "Rejected" %}selected{% endif %}>
+                                Rejected
+                            </option>
+                        </select>
+
+                        <!-- Sorting (Newest First, Oldest First, Company (A-Z), Company (Z-A)) -->
+                        <select name="sort" id="sort" class="form-select">
+                            <option value="newest"
+                                {% if sort == "newest" %}selected{% endif %}>
+                                Newest First
+                            </option>
+                            <option value="oldest"
+                                {% if sort == "oldest" %}selected{% endif %}>
+                                Oldest First
+                            </option>
+                            <option value="company_asc"
+                                {% if sort == "company_asc" %}selected{% endif %}>
+                                Company (A-Z)
+                            </option>
+                            <option value="company_desc"
+                                {% if sort == "company_desc" %}selected{% endif %}>
+                                Company (Z-A)
+                            </option>
+                        </select>
+
+                        <button
+                            class="btn btn-primary py-2"
+                            type="submit">
+                            🔍 Search
+                        </button>
+
+                        <a href="/" class="btn btn-outline-secondary">
+                            Reset
+                        </a>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="text-center">Company</th>
+                        <th class="text-center">Role</th>
+                        <th class="text-center">Applied Date</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% if jobs %}
+                        {% for job in jobs %}
+
+                        <tr>
+                            <td>{{ job.company }}</td>
+                            <td>{{ job.role }}</td>
+                            <td class="text-center">{{ job.applied_date }}</td>
+
+                            <td class="text-center">
+
+                                {% if job.status == "Applied" %}
+
+                                    <span class="badge bg-primary">
+                                        Applied
+                                    </span>
+                                {% elif job.status == "Online Assessment" %}
+
+                                    <span class="badge bg-info">
+                                        Online Assessment
+                                    </span>
+
+                                {% elif job.status == "Interview" %}
+
+                                    <span class="badge bg-warning">
+                                        Interview
+                                    </span>
+
+                                {% elif job.status == "Offer" or job.status == "Accepted" %}
+
+                                    <span class="badge bg-success">
+                                        {{ job.status }}
+                                    </span>
+                                
+
+                                {% elif job.status == "Rejected" %}
+
+                                    <span class="badge bg-danger">
+                                        Rejected
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge bg-secondary">
+                                        {{ job.status }}
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td class="text-center">
+                                <a href="/edit-job/{{ job.id }}" class="btn btn-warning btn-sm me-2">Edit</a>
+                                <form action="/delete-job/{{ job.id }}" method="POST" class="d-inline">
+                                    <button class="btn btn-danger btn-sm" type="submit"
+                                    onclick="return confirm('Are you sure you want to delete this application?')">
+                                    Delete
+                                    </button>
+                                </form>
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">
+                            No Job Applications found. Click "Add New Job" to get started.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <a href="/add-job" class="btn btn-primary mb-3">
+            Add New Job
+        </a>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
