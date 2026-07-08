@@ -1,23 +1,96 @@
-from models import db, Job
+from models import db, Job, User
 from flask import Flask, render_template, request, redirect
 from datetime import datetime
 from sqlalchemy import or_ 
-from flask import flash
+from flask import flash, url_for
+from flask_login import LoginManager, login_user, current_user, login_required, logout_user
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+login_manager = LoginManager()
 app.config["SECRET_KEY"] = "job-tracker-v1-demo-key"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///jobs.db"
 
 db.init_app(app)
+login_manager.init_app(app)
+login_manager.login_view = "login"
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 with app.app_context():
     db.create_all()
 
 
+@app.route("/register", methods = ["GET", "POST"])
+def register():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("home"))
+
+    if request.method == "POST":
+
+        username = request.form.get("username")
+        email = request.form.get("email")
+        password = request.form.get("password")
+
+        existing_user = User.query.filter(User.email == email).first()
+
+        if existing_user:
+            flash("An account with this email already exists", "warning")
+            return redirect("/register")
+
+        hashed_password = generate_password_hash(password)
+
+        new_user = User(username = username , email = email, password_hash = hashed_password)
+
+        db.session.add(new_user)
+        db.session.commit()
+
+        flash("Account created successfully!", "success")
+
+        return redirect(url_for("login"))
+
+    return render_template("register.html")
+
+
+@app.route("/login", methods = ["GET", "POST"])
+def login():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("home"))
+
+    if request.method == "POST":
+        email = request.form.get("email")
+        password = request.form.get("password")
+
+        user = User.query.filter(User.email == email).first()
+
+        if user and check_password_hash(user.password_hash, password):
+            login_user(user)
+            flash("Welcome back!", "success")
+            return redirect(url_for("home"))
+        
+        flash("Invalid email or password", "danger")
+
+    return render_template("login.html")
+
+@app.route("/logout")
+@login_required
+def logout():
+
+    logout_user()
+    flash("Logged out successfully", "info")
+
+    return redirect(url_for("login"))
+
+
 @app.route("/")
+@login_required
 def home():
 
-    query = Job.query
+    query = Job.query.filter_by(user_id = current_user.id)
 
 
     search = request.args.get("search")
@@ -54,14 +127,6 @@ def home():
     rejected_jobs = query.filter(Job.status == "Rejected").count()
     online_assessment_jobs = query.filter(Job.status == "Online Assessment").count()
 
-    # applied_jobs = Job.query.filter(Job.status == "Applied").count()
-    # interview_jobs = Job.query.filter(Job.status == "Interview").count()
-    # offer_jobs = Job.query.filter(Job.status == "Offer").count()
-    # rejected_jobs = Job.query.filter(Job.status == "Rejected").count()
-    # online_assessment_jobs = Job.query.filter(Job.status == "Online Assessment").count()
-
-    
-
 
     return render_template("home.html", jobs=jobs, search = search, status = status, 
                            sort = sort, total_jobs = total_jobs, 
@@ -70,6 +135,7 @@ def home():
                             online_assessment_jobs = online_assessment_jobs)
 
 @app.route("/add-job", methods = ["GET", "POST"])
+@login_required
 def add_job():
 
     if request.method == "POST":
@@ -80,7 +146,7 @@ def add_job():
         status = request.form["status"]
 
         
-        job = Job(company = company, role = role, applied_date = applied_date, status = status)
+        job = Job(company = company, role = role, applied_date = applied_date, status = status, user = current_user)
         db.session.add(job)
         db.session.commit()
 
@@ -91,19 +157,26 @@ def add_job():
     return render_template("addJob.html")
 
 @app.route("/delete-job/<int:id>", methods = ["POST"])
+@login_required
 def delete_job(id):
     
-    job = db.session.get(Job, id)
+    job = Job.query.filter_by(id = id, 
+                              user_id = current_user.id
+                              ).first_or_404()
+     
     db.session.delete(job)
     db.session.commit()
 
     flash("Job deleted successfully!", "danger")
-    return redirect("/")
+    return redirect(url_for("home"))
 
 @app.route("/edit-job/<int:id>", methods = ["GET", "POST"])
+@login_required
 def edit_job(id):
     
-    job = db.session.get(Job, id)
+    job = Job.query.filter_by(id = id, 
+                              user_id = current_user.id
+                              ).first_or_404()
 
     if request.method == "POST":
         company = request.form["company"]
@@ -119,10 +192,20 @@ def edit_job(id):
         db.session.commit()
 
         flash("Job updated successfully!", "info")
-        return redirect("/")
+        return redirect(url_for("home"))
 
 
     return render_template("editJob.html", job = job)
+
+
+@app.after_request
+def add_cache_control_headers(response):
+    if current_user.is_authenticated:
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+
+    return response
 
 if __name__ == "__main__":
     app.run(debug = True)

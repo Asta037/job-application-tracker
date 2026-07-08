@@ -1,32 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Job Tracker</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block title %}
+Home
+{% endblock %}
+
+{% block content %}
     <div class="container mt-5">
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm" >
-            <div class="container d-flex justify-content-between">
-                <div>
-                    <a href="/" class="navbar-brand">
-                        Job Tracker
-                    </a>
-                </div>
-
-                <div class="d-flex">
-                    <a href="/" class="nav-link text-white me-3">
-                        Home
-                    </a>
-                    <a href="/add-job" class="nav-link text-white">
-                        Add Job
-                    </a>
-                </div>
-
-            </div>
-        </nav>
+        
         <h1 class="text-center mb-4">
             Job Application Tracker
         </h1>
@@ -38,15 +18,6 @@
             Track, organize, and manage your job applications efficiently.
         </p>
 
-        {% with messages = get_flashed_messages(with_categories = True) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert dismissable fade show" role="alert">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
 
         <h3 class="mb-3">
             Dashboard
@@ -185,7 +156,7 @@
                             🔍 Search
                         </button>
 
-                        <a href="/" class="btn btn-outline-secondary">
+                        <a href="{{ url_for('home') }}" class="btn btn-outline-secondary">
                             Reset
                         </a>
 
@@ -258,8 +229,8 @@
                             </td>
 
                             <td class="text-center">
-                                <a href="/edit-job/{{ job.id }}" class="btn btn-warning btn-sm me-2">Edit</a>
-                                <form action="/delete-job/{{ job.id }}" method="POST" class="d-inline">
+                                <a href="{{ url_for('edit_job', id = job.id) }}" class="btn btn-warning btn-sm me-2">Edit</a>
+                                <form action="{{ url_for('delete_job', id = job.id) }}" method="POST" class="d-inline">
                                     <button class="btn btn-danger btn-sm" type="submit"
                                     onclick="return confirm('Are you sure you want to delete this application?')">
                                     Delete
@@ -281,10 +252,10 @@
             </table>
         </div>
 
-        <a href="/add-job" class="btn btn-primary mb-3">
+        <a href="{{ url_for('add_job') }}" class="btn btn-primary mb-3">
             Add New Job
         </a>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+
+{% endblock %}
+    
